@@ -1,0 +1,548 @@
+================================================================================
+                    AI-POWERED ATS SYSTEM - APPLICATION OVERVIEW
+================================================================================
+
+PROJECT PURPOSE
+---------------
+A smart Applicant Tracking System (ATS) that helps candidates prepare for 
+interviews by analyzing their resume, job descriptions, and projects to generate
+personalized interview questions. The system conducts online examinations and 
+evaluates candidates using AI agents.
+
+================================================================================
+                              TECH STACK
+================================================================================
+
+Frontend:
+- Next.js 14 (App Router)
+- React 18
+- TypeScript
+- Tailwind CSS
+- React Icons
+
+Backend:
+- Next.js API Routes (Serverless)
+- NextAuth.js (Authentication)
+
+Database:
+- MongoDB (Cloud - MongoDB Atlas)
+
+Authentication:
+- Google OAuth via NextAuth.js
+
+File Storage:
+- Local storage (public/uploads/)
+- Can be upgraded to AWS S3/Cloudinary for production
+
+================================================================================
+                            AUTHENTICATION FLOW
+================================================================================
+
+1. User visits application
+   ↓
+2. Clicks "Sign in with Google"
+   ↓
+3. NextAuth redirects to Google OAuth
+   ↓
+4. User authorizes application
+   ↓
+5. Google returns user data (email, name, image)
+   ↓
+6. NextAuth creates session
+   ↓
+7. User data stored in MongoDB (users collection)
+   ↓
+8. User redirected to home page
+   ↓
+9. Session maintained via cookies
+
+Files Involved:
+- lib/auth.ts - NextAuth configuration
+- app/api/auth/[...nextauth]/route.ts - Auth handler
+- app/auth/signin/page.tsx - Sign in page
+
+================================================================================
+                            USER PROFILE FLOW
+================================================================================
+
+FIRST TIME USER:
+1. User logs in with Google
+   ↓
+2. Profile page loads (app/profile/page.tsx)
+   ↓
+3. useProfile hook fetches profile (GET /api/profile)
+   ↓
+4. Profile not found in MongoDB
+   ↓
+5. API auto-creates profile with basic info from Google
+   ↓
+6. Profile displayed with "N/A" for empty fields
+   ↓
+7. User clicks edit buttons to fill information
+   ↓
+8. Changes saved to MongoDB (PUT /api/profile)
+
+RETURNING USER:
+1. User logs in
+   ↓
+2. Profile page loads
+   ↓
+3. useProfile hook fetches profile
+   ↓
+4. Profile found in MongoDB
+   ↓
+5. All saved data displayed
+   ↓
+6. User can edit any section
+
+Files Involved:
+- app/profile/page.tsx - Main profile page
+- app/hooks/useProfile.ts - Profile state management
+- app/api/profile/route.ts - Profile CRUD API
+- lib/userProfile.ts - Profile schema & DB functions
+- components/profile/ProfileCard.tsx - Profile header
+- components/profile/ProfileSections.tsx - All profile sections
+
+================================================================================
+                          PROFILE SECTIONS
+================================================================================
+
+1. PROFILE CARD (Top Section)
+   - Profile image (uploadable)
+   - Name, Education, Location
+   - Phone, Email, Gender, Date of Birth
+   - Edit mode with Save/Cancel buttons
+
+2. PROFILE SUMMARY
+   - Professional summary text
+   - Editable text area
+
+3. EDUCATION
+   - Multiple education entries
+   - Degree, Institution, Year, CGPA
+   - Add/Remove functionality
+
+4. KEY SKILLS
+   - Searchable skill selector
+   - Add/Remove skills
+   - Gradient skill badges
+
+5. WORK EXPERIENCE
+   - Multiple experience entries
+   - Position, Company, Duration
+   - Skills used, Description points
+   - Icon selector for position type
+
+6. PROJECTS
+   - Multiple project entries
+   - Title, Description, Technologies
+   - Project links
+
+7. RESUME
+   - File upload (PDF/DOC/DOCX)
+   - View/Replace functionality
+
+8. PREFERENCES
+   - Job type (Full-time, Part-time, etc.)
+   - Work mode (Remote, Hybrid, On-site)
+   - Expected salary
+   - Notice period
+
+9. LANGUAGES
+   - Multiple language entries
+   - Language name & proficiency level
+
+================================================================================
+                          DATA FLOW ARCHITECTURE
+================================================================================
+
+CLIENT SIDE (Browser)
+    ↓
+    ↓ User Action (Edit Profile, Upload File, etc.)
+    ↓
+REACT COMPONENTS
+    ↓
+    ↓ State Management (useState, useEffect)
+    ↓
+CUSTOM HOOKS (useProfile, useCurrentUser)
+    ↓
+    ↓ API Calls (fetch)
+    ↓
+API ROUTES (/api/*)
+    ↓
+    ↓ Authentication Check (getServerSession)
+    ↓
+DATABASE FUNCTIONS (lib/*.ts)
+    ↓
+    ↓ MongoDB Operations (find, insert, update, delete)
+    ↓
+MONGODB (Cloud Database)
+    ↓
+    ↓ Response
+    ↓
+API ROUTES
+    ↓
+    ↓ JSON Response
+    ↓
+CUSTOM HOOKS
+    ↓
+    ↓ State Update
+    ↓
+REACT COMPONENTS
+    ↓
+    ↓ UI Update
+    ↓
+USER SEES CHANGES
+
+================================================================================
+                          DATABASE COLLECTIONS
+================================================================================
+
+1. users
+   - Created by NextAuth
+   - Stores: email, name, image, googleId
+   - Used for authentication
+
+2. userProfiles
+   - Extended profile information
+   - Stores: all profile sections data
+   - One profile per user (linked by email)
+
+3. experiences
+   - Work experience entries
+   - Multiple entries per user
+   - Stores: position, company, duration, skills, description
+
+4. accounts
+   - Created by NextAuth
+   - OAuth account information
+
+5. sessions
+   - Created by NextAuth
+   - Active user sessions
+
+================================================================================
+                          API ENDPOINTS
+================================================================================
+
+AUTHENTICATION:
+- GET/POST /api/auth/[...nextauth] - NextAuth handler
+- GET /api/auth/session - Get current session
+
+USER MANAGEMENT:
+- GET /api/users?email={email} - Get user by email
+
+PROFILE:
+- GET /api/profile - Fetch user profile (auto-creates if not exists)
+- PUT /api/profile - Update user profile
+
+EXPERIENCE:
+- GET /api/experiences?userId={id} - Get all experiences for user
+- POST /api/experiences - Create new experience
+- PUT /api/experiences/[id] - Update experience
+- DELETE /api/experiences/[id] - Delete experience
+
+FILE UPLOAD:
+- POST /api/upload - Upload files (resume, images)
+  → Saves to public/uploads/
+  → Returns file URL
+
+================================================================================
+                          FILE STRUCTURE
+================================================================================
+
+app/
+├── api/                    # API Routes
+│   ├── auth/              # NextAuth routes
+│   ├── profile/           # Profile CRUD
+│   ├── experiences/       # Experience CRUD
+│   └── users/             # User management
+├── auth/                  # Auth pages
+│   └── signin/            # Sign in page
+├── hooks/                 # Custom React hooks
+│   └── useProfile.ts      # Profile state management
+├── profile/               # Profile page
+│   └── page.tsx           # Main profile page
+├── layout.tsx             # Root layout
+└── page.tsx               # Home page
+
+components/
+├── experience/            # Experience components
+│   ├── ExperienceSection.tsx
+│   ├── ExperienceItem.tsx
+│   ├── ExperienceForm.tsx
+│   └── IconSelector.tsx
+├── profile/               # Profile components
+│   ├── ProfileCard.tsx
+│   └── ProfileSections.tsx
+├── shared/                # Shared components
+│   ├── Header.tsx
+│   └── LogoutButton.tsx
+└── ui/                    # UI components
+
+lib/
+├── auth.ts                # NextAuth configuration
+├── mongodb.ts             # MongoDB connection
+├── userProfile.ts         # Profile schema & functions
+└── users.ts               # User functions
+
+pages/api/
+└── upload.ts              # File upload handler (Pages Router)
+
+public/
+└── uploads/               # Uploaded files (gitignored)
+
+================================================================================
+                          KEY FEATURES
+================================================================================
+
+✅ Google OAuth Authentication
+✅ Auto-create user profiles
+✅ Editable profile sections with modern UI
+✅ Profile image upload
+✅ Resume upload
+✅ Work experience management
+✅ Skills management with search
+✅ Project portfolio
+✅ Job preferences
+✅ Language proficiency tracking
+✅ Real-time MongoDB updates
+✅ Responsive design
+✅ Gradient themes for each section
+✅ Smooth animations and transitions
+
+================================================================================
+                          SECURITY FEATURES
+================================================================================
+
+1. Authentication Required
+   - All API routes check for valid session
+   - Unauthorized requests return 401
+
+2. User Isolation
+   - Users can only access their own data
+   - Email-based data filtering
+
+3. Environment Variables
+   - Sensitive data in .env file
+   - Not committed to git
+
+4. Session Management
+   - Secure session cookies
+   - Auto-expire after inactivity
+
+================================================================================
+                          FUTURE ENHANCEMENTS
+================================================================================
+
+PLANNED FEATURES:
+- [ ] AI-powered resume parsing
+- [ ] Interview question generation based on profile
+- [ ] Online examination system
+- [ ] AI agent evaluation
+- [ ] Leaderboard and rankings
+- [ ] Interview scheduling
+- [ ] Job matching algorithm
+- [ ] Mock interview practice
+- [ ] Performance analytics
+- [ ] Skill gap analysis
+
+TECHNICAL IMPROVEMENTS:
+- [ ] Cloud file storage (AWS S3)
+- [ ] Image optimization
+- [ ] Caching layer (Redis)
+- [ ] Rate limiting
+- [ ] Email notifications
+- [ ] Real-time updates (WebSockets)
+- [ ] Progressive Web App (PWA)
+- [ ] Mobile app (React Native)
+
+================================================================================
+                          DEVELOPMENT WORKFLOW
+================================================================================
+
+1. Start Development Server:
+   npm run dev
+   → Runs on http://localhost:3000
+
+2. Make Changes:
+   - Edit files in app/, components/, lib/
+   - Hot reload automatically updates
+
+3. Test Features:
+   - Login with Google
+   - Navigate to /profile
+   - Test all CRUD operations
+
+4. Build for Production:
+   npm run build
+   → Creates optimized production build
+
+5. Deploy:
+   - Vercel (recommended)
+   - AWS, Azure, or any Node.js host
+
+================================================================================
+                          ENVIRONMENT SETUP
+================================================================================
+
+Required Environment Variables (.env):
+
+MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/
+GOOGLE_CLIENT_ID=your-google-client-id
+GOOGLE_CLIENT_SECRET=your-google-client-secret
+NEXTAUTH_SECRET=random-secret-key
+NEXTAUTH_URL=http://localhost:3000
+
+================================================================================
+                          COMMON USER FLOWS
+================================================================================
+
+FLOW 1: NEW USER REGISTRATION
+User → Sign In → Google OAuth → Auto Profile Creation → Edit Profile → Save
+
+FLOW 2: ADDING WORK EXPERIENCE
+Profile Page → Experience Section → Click + Add → Fill Form → Save → 
+Display in List
+
+FLOW 3: UPLOADING RESUME
+Profile Page → Resume Section → Upload Resume → File Saved → URL in DB → 
+View Resume
+
+FLOW 4: UPDATING SKILLS
+Profile Page → Skills Section → Click + Add → Search Skills → Select → 
+Auto Save → Display Badge
+
+FLOW 5: EDITING PROFILE INFO
+Profile Card → Click Edit → Modify Fields → Click Save → Update DB → 
+Display Changes
+
+================================================================================
+                          ERROR HANDLING
+================================================================================
+
+1. Authentication Errors
+   - Redirect to sign in page
+   - Show error message
+
+2. API Errors
+   - Return appropriate HTTP status codes
+   - Log errors to console
+   - Show user-friendly messages
+
+3. File Upload Errors
+   - Validate file size (10MB limit)
+   - Check file type
+   - Handle upload failures gracefully
+
+4. Database Errors
+   - Retry failed operations
+   - Show loading states
+   - Fallback to cached data
+
+================================================================================
+                          PERFORMANCE OPTIMIZATIONS
+================================================================================
+
+1. Code Splitting
+   - Next.js automatic code splitting
+   - Lazy load components
+
+2. Image Optimization
+   - Next.js Image component (where used)
+   - Responsive images
+
+3. Database Queries
+   - Indexed fields (email, userId)
+   - Efficient queries with projections
+
+4. Caching
+   - Browser caching for static assets
+   - API response caching (future)
+
+5. Bundle Size
+   - Tree shaking
+   - Minification in production
+
+================================================================================
+                          TESTING CHECKLIST
+================================================================================
+
+✅ User can sign in with Google
+✅ Profile auto-creates for new users
+✅ All fields show "N/A" when empty
+✅ Edit buttons work on all sections
+✅ Profile image upload works
+✅ Resume upload works
+✅ Experience CRUD operations work
+✅ Skills add/remove works
+✅ All data persists to MongoDB
+✅ UI is responsive on mobile
+✅ No console errors
+✅ Smooth animations
+✅ Fast page loads
+
+================================================================================
+                          DEPLOYMENT NOTES
+================================================================================
+
+VERCEL DEPLOYMENT (Recommended):
+1. Push code to GitHub
+2. Connect repository to Vercel
+3. Add environment variables in Vercel dashboard
+4. Deploy automatically on push
+
+MANUAL DEPLOYMENT:
+1. npm run build
+2. Upload .next folder to server
+3. Set environment variables
+4. Run: npm start
+
+MONGODB ATLAS:
+- Already configured for cloud database
+- No additional setup needed
+- Scales automatically
+
+FILE UPLOADS:
+- Currently local (public/uploads/)
+- For production: Use AWS S3 or Cloudinary
+- Update upload.ts to use cloud storage
+
+================================================================================
+                          SUPPORT & MAINTENANCE
+================================================================================
+
+MONITORING:
+- Check MongoDB Atlas dashboard for database health
+- Monitor Vercel analytics for performance
+- Review error logs regularly
+
+UPDATES:
+- Keep dependencies updated (npm update)
+- Review security advisories (npm audit)
+- Test after updates
+
+BACKUPS:
+- MongoDB Atlas automatic backups
+- Export user data periodically
+- Version control with Git
+
+================================================================================
+                          CONTACT & RESOURCES
+================================================================================
+
+Documentation:
+- Next.js: https://nextjs.org/docs
+- NextAuth: https://next-auth.js.org
+- MongoDB: https://docs.mongodb.com
+- Tailwind CSS: https://tailwindcss.com/docs
+
+Key Files for Reference:
+- overview.txt (this file)
+- PROFILE_README.md - Profile system details
+- UPDATES_SUMMARY.md - Recent changes
+- UPLOAD_FIX.md - File upload implementation
+
+================================================================================
+                          END OF OVERVIEW
+================================================================================

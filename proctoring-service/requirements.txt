@@ -1,0 +1,17 @@
+fastapi
+uvicorn[standard]
+websockets
+python-multipart
+opencv-python-headless
+face-recognition
+numpy
+ultralytics
+mediapipe
+pymongo
+motor
+supabase
+python-dotenv
+Pillow
+aiofiles
+httpx
+pydantic
